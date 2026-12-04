@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, 'arena/**' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Instalar plataforma Android 37.1
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ ! -d "$SDK/platforms/android-37.1" ]; then
+            if command -v sdkmanager >/dev/null 2>&1; then
+              yes | sdkmanager --sdk_root="$SDK" "platforms;android-37.1" || true
+            fi
+          fi
+          if [ ! -d "$SDK/platforms/android-37.1" ]; then
+            # Fallback: baixa os command-line tools e instala a plataforma.
+            TOOLS_ZIP_URL="https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip"
+            mkdir -p "$SDK/cmdline-tools"
+            curl -fsSL -o /tmp/cmdline-tools.zip "$TOOLS_ZIP_URL"
+            unzip -q /tmp/cmdline-tools.zip -d "$SDK/cmdline-tools"
+            rm -rf "$SDK/cmdline-tools/latest"
+            mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null || true
+            "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platforms;android-37.1"
+          fi
+          test -d "$SDK/platforms/android-37.1"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+
+      - name: Permissões do Gradle
+        run: chmod +x gradlew
+
+      - name: Compilar (lint + build de debug e release)
+        run: ./gradlew build --stacktrace
+
+      - name: Testes unitários (re-executa com relatório)
+        run: ./gradlew test --stacktrace
+
+      - name: Publicar APK de debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: noma-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
