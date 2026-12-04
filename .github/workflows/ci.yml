@@ -53,11 +53,21 @@ jobs:
             echo "Build concluído com sucesso."
           else
             status=$?
-            echo "::group::Últimas 120 linhas do Gradle"
-            tail -120 build.log
-            echo "::endgroup::"
-            # Surface the failure as annotations (readable via the GitHub API).
-            tail -120 build.log | sed 's/^/::error:: /'
+            {
+              echo "### Falha no build Gradle"
+              echo '```'
+              grep -A 8 "What went wrong" build.log | head -14 || true
+              grep -E "^e: |^FAILURE: |Could not |Unsupported |A problem occurred" build.log | head -20 || true
+              grep -A 3 "Caused by:" build.log | head -12 || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            CONDENSED=$( ( grep -A 8 "What went wrong" build.log | head -14;
+                           grep -E "^e: |Could not |Unsupported |A problem occurred" build.log | head -20;
+                           grep -A 3 "Caused by:" build.log | head -12 ) | tr '\n' '|' | head -c 3500 )
+            if [ -z "$CONDENSED" ]; then
+              CONDENSED=$(tail -20 build.log | tr '\n' '|' | head -c 3500)
+            fi
+            echo "::error title=Build Gradle falhou::$CONDENSED"
             exit $status
           fi
 
