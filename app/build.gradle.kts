@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    // AGP 9.x usa Kotlin embutido: o plugin org.jetbrains.kotlin.android é proibido
+    // (o próprio AGP falha se ele for aplicado). O Compose Compiler continua via
+    // org.jetbrains.kotlin.plugin.compose.
     alias(libs.plugins.kotlin.compose)
 }
 
