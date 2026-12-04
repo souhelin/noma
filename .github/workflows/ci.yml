@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -61,17 +64,29 @@ jobs:
               grep -A 3 "Caused by:" build.log | head -12 || true
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            # Anotações curtas (o GitHub descarta mensagens muito longas).
+            # Anotações curtas, cortadas por LINHA (evita cortar UTF-8 no meio).
             esc() { printf '%s' "$1" | sed -e 's/%/%25/g' -e 's/\r/%0D/g'; }
-            WGW=$(grep -A 8 "What went wrong" build.log | head -12 | tr '\n' '|' | head -c 1800)
-            EKS=$(grep -E "^e: |Could not |Unsupported " build.log | head -25 | tr '\n' '|' | head -c 2800)
-            CAU=$(grep -A 3 "Caused by:" build.log | head -8 | tr '\n' '|' | head -c 1200)
+            WGW=$(grep -A 8 "What went wrong" build.log | head -6 | cut -c1-280 | tr '\n' '|')
+            EKS=$(grep -E "^e: |Could not |Unsupported " build.log | head -8 | cut -c1-280 | tr '\n' '|')
+            CAU=$(grep -A 3 "Caused by:" build.log | head -5 | cut -c1-280 | tr '\n' '|')
             if [ -z "$WGW$EKS$CAU" ]; then
-              WGW=$(tail -25 build.log | tr '\n' '|' | head -c 2500)
+              WGW=$(tail -8 build.log | cut -c1-280 | tr '\n' '|')
             fi
             [ -n "$WGW" ] && echo "::error title=Build Gradle falhou::$(esc "$WGW")"
             [ -n "$EKS" ] && echo "::error title=Erros de compilação::$(esc "$EKS")"
             [ -n "$CAU" ] && echo "::error title=Causa raiz::$(esc "$CAU")"
+            # Publica o excerpt do log no branch ci-logs (leitura via git).
+            {
+              echo "=== run $GITHUB_RUN_ID · head 120 ==="
+              head -120 build.log
+              echo "=== tail 500 ==="
+              tail -500 build.log
+            } > error-excerpt.log
+            git config user.name "ci-bot"
+            git config user.email "ci-bot@noma.local"
+            git add -f error-excerpt.log
+            git commit -m "ci: log de falha do run $GITHUB_RUN_ID" >/dev/null 2>&1 || true
+            git push origin HEAD:ci-logs --force >/dev/null 2>&1 || true
             exit $status
           fi
 
