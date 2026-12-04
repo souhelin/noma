@@ -1,7 +1,7 @@
 package com.noma.filemanager.ui.icons
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.ImageVector
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import com.noma.filemanager.R
 

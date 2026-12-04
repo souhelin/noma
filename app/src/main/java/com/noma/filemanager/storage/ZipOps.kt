@@ -42,7 +42,7 @@ suspend fun createZip(
     data class FileToWrite(val zipPath: String, val entry: StorageEntry)
 
     val files = ArrayList<FileToWrite>()
-    fun collect(entry: StorageEntry, prefix: String) {
+    suspend fun collect(entry: StorageEntry, prefix: String) {
         if (entry.isDirectory) {
             val children = StorageAccess.loadChildren(
                 context,

@@ -173,7 +173,7 @@ fun SettingsScreen(
                             )
                             Text(
                                 "${fieldName(settings.defaultSort.field)} · " +
-                                    orderName(settings.defaultSort.order)",
+                                    orderName(settings.defaultSort.order),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
