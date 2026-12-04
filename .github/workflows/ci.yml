@@ -61,13 +61,17 @@ jobs:
               grep -A 3 "Caused by:" build.log | head -12 || true
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            CONDENSED=$( ( grep -A 8 "What went wrong" build.log | head -14;
-                           grep -E "^e: |Could not |Unsupported |A problem occurred" build.log | head -80;
-                           grep -A 3 "Caused by:" build.log | head -12 ) | tr '\n' '|' | head -c 6000 )
-            if [ -z "$CONDENSED" ]; then
-              CONDENSED=$(tail -20 build.log | tr '\n' '|' | head -c 3500)
+            # Anotações curtas (o GitHub descarta mensagens muito longas).
+            esc() { printf '%s' "$1" | sed -e 's/%/%25/g' -e 's/\r/%0D/g'; }
+            WGW=$(grep -A 8 "What went wrong" build.log | head -12 | tr '\n' '|' | head -c 1800)
+            EKS=$(grep -E "^e: |Could not |Unsupported " build.log | head -25 | tr '\n' '|' | head -c 2800)
+            CAU=$(grep -A 3 "Caused by:" build.log | head -8 | tr '\n' '|' | head -c 1200)
+            if [ -z "$WGW$EKS$CAU" ]; then
+              WGW=$(tail -25 build.log | tr '\n' '|' | head -c 2500)
             fi
-            echo "::error title=Build Gradle falhou::$CONDENSED"
+            [ -n "$WGW" ] && echo "::error title=Build Gradle falhou::$(esc "$WGW")"
+            [ -n "$EKS" ] && echo "::error title=Erros de compilação::$(esc "$EKS")"
+            [ -n "$CAU" ] && echo "::error title=Causa raiz::$(esc "$CAU")"
             exit $status
           fi
 
