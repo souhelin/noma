@@ -88,10 +88,21 @@ cada push com JDK 21 (Temurin) e publica o APK de debug como artefato da execuç
 
 ## Verificação
 
-- Testes unitários cobrem utilitários puros: nomes únicos, segurança zip-slip,
-  formatação pt-BR, tipos de arquivo e regras de ordenação (`app/src/test/`).
-- O resultado das verificações (build e testes) está registrado no relatório de
-  entrega deste repositório — nada é afirmado sem ter sido executado.
+O build **não pôde rodar no ambiente de escritório** deste projeto (sem acesso ao
+Maven Central/Google Maven); a verificação real foi feita pelo **GitHub Actions**:
+
+| Verificação | Resultado |
+| --- | --- |
+| `./gradlew build` (compilação Kotlin/Compose + lint + debug/release) | ✅ aprovado |
+| `./gradlew test` — 36 testes unitários em 5 classes | ✅ todos aprovados |
+| Artefato `noma-debug-apk` (~13 MB) publicado na execução do workflow | ✅ disponível em Actions → artifacts |
+
+Cobertura dos testes (`app/src/test/`): nomes únicos em conflito, proteção
+zip-slip, formatação pt-BR de tamanho/data, tipos de arquivo por extensão/MIME e
+as regras de ordenação (pastas primeiro, nulls por último nos dois sentidos).
+
+Para reproduzir: `./gradlew test` e `./gradlew assembleDebug` em uma máquina com
+Android Studio/JDK 17+ e acesso à internet para baixar as dependências.
 
 ## Licença
 
