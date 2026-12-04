@@ -51,6 +51,9 @@ jobs:
 
       - name: Compilar (lint + build de debug e release)
         run: |
+          # -e é o padrão do Actions; desligamos para que greps sem match
+          # não abortem o script de diagnóstico.
+          set +e
           set -o pipefail
           if ./gradlew build --stacktrace 2>&1 | tee build.log; then
             echo "Build concluído com sucesso."
