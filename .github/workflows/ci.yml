@@ -14,7 +14,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Configurar JDK 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -47,7 +47,19 @@ jobs:
         run: chmod +x gradlew
 
       - name: Compilar (lint + build de debug e release)
-        run: ./gradlew build --stacktrace
+        run: |
+          set -o pipefail
+          if ./gradlew build --stacktrace 2>&1 | tee build.log; then
+            echo "Build concluído com sucesso."
+          else
+            status=$?
+            echo "::group::Últimas 120 linhas do Gradle"
+            tail -120 build.log
+            echo "::endgroup::"
+            # Surface the failure as annotations (readable via the GitHub API).
+            tail -120 build.log | sed 's/^/::error:: /'
+            exit $status
+          fi
 
       - name: Testes unitários (re-executa com relatório)
         run: ./gradlew test --stacktrace
