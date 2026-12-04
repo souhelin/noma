@@ -35,20 +35,28 @@ fun sortEntries(entries: List<StorageEntry>, spec: SortSpec): List<StorageEntry>
             if (descending) byType.reversed() else byType
         }
 
-        SortField.DATE -> {
-            val byDate = Comparator<StorageEntry> { a, b ->
-                (a.lastModified ?: 0L).compareTo(b.lastModified ?: 0L)
+        SortField.DATE -> Comparator { a, b ->
+            val left = a.lastModified
+            val right = b.lastModified
+            when {
+                left == null && right == null -> 0
+                left == null -> 1 // desconhecido: sempre por último
+                right == null -> -1
+                descending -> right.compareTo(left)
+                else -> left.compareTo(right)
             }
-            if (descending) Comparator.nullsLast(byDate.reversed())
-            else Comparator.nullsLast(byDate)
         }
 
-        SortField.SIZE -> {
-            val bySize = Comparator<StorageEntry> { a, b ->
-                (a.size ?: 0L).compareTo(b.size ?: 0L)
+        SortField.SIZE -> Comparator { a, b ->
+            val left = a.size
+            val right = b.size
+            when {
+                left == null && right == null -> 0
+                left == null -> 1
+                right == null -> -1
+                descending -> right.compareTo(left)
+                else -> left.compareTo(right)
             }
-            if (descending) Comparator.nullsLast(bySize.reversed())
-            else Comparator.nullsLast(bySize)
         }
     }
 
