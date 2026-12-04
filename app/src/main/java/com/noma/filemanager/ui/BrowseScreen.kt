@@ -55,7 +55,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsState
 import com.noma.filemanager.model.FileType
 import com.noma.filemanager.model.SortSpec
 import com.noma.filemanager.model.StorageEntry

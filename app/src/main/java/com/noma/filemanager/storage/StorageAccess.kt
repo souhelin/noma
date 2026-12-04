@@ -370,7 +370,9 @@ object StorageAccess {
             null
         }
         if (targetUri == null) {
-            copyEntryInternal(context, treeUri, source, destParentDocumentId, onBytes)
+            copyEntryInternal(
+                context, treeUri, source, destParentDocumentId, onBytes, targetName = null,
+            )
             delete(context, treeUri, documentIdOf(source.uri))
         }
     }
@@ -439,7 +441,11 @@ object StorageAccess {
                     arrayOf(COLUMN_DISPLAY_NAME),
                     null, null, null,
                 )?.use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() }
+                    if (cursor.moveToFirst()) {
+                        cursor.getString(0)?.takeIf { name -> name.isNotBlank() }
+                    } else {
+                        null
+                    }
                 }?.let { return@withContext it }
             } catch (_: Exception) {
                 // cai para o fallback abaixo

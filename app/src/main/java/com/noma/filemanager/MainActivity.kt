@@ -6,7 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsState
+import com.noma.filemanager.ui.collectAsState
 import com.noma.filemanager.ui.NomaApp
 import com.noma.filemanager.ui.theme.NomaTheme
 import com.noma.filemanager.viewmodel.StorageStateViewModel

@@ -62,8 +62,8 @@ jobs:
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
             CONDENSED=$( ( grep -A 8 "What went wrong" build.log | head -14;
-                           grep -E "^e: |Could not |Unsupported |A problem occurred" build.log | head -20;
-                           grep -A 3 "Caused by:" build.log | head -12 ) | tr '\n' '|' | head -c 3500 )
+                           grep -E "^e: |Could not |Unsupported |A problem occurred" build.log | head -80;
+                           grep -A 3 "Caused by:" build.log | head -12 ) | tr '\n' '|' | head -c 6000 )
             if [ -z "$CONDENSED" ]; then
               CONDENSED=$(tail -20 build.log | tr '\n' '|' | head -c 3500)
             fi

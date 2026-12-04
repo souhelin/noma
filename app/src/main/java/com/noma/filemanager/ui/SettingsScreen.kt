@@ -40,7 +40,6 @@ import com.noma.filemanager.ui.components.AboutDialog
 import com.noma.filemanager.ui.components.SortDialog
 import com.noma.filemanager.ui.icons.AppIcons
 import com.noma.filemanager.viewmodel.StorageStateViewModel
-import androidx.lifecycle.compose.collectAsState
 
 /**
  * Configurações: tema, cores dinâmicas, ocultos, extensões, confirmação de

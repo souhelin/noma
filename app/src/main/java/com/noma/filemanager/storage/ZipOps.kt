@@ -44,7 +44,7 @@ suspend fun createZip(
     val files = ArrayList<FileToWrite>()
     fun collect(entry: StorageEntry, prefix: String) {
         if (entry.isDirectory) {
-            val children = loadChildren(
+            val children = StorageAccess.loadChildren(
                 context,
                 treeUri,
                 DocumentsContract.getDocumentId(entry.uri),
@@ -64,8 +64,9 @@ suspend fun createZip(
     val totalBytes = files.sumOf { it.entry.size ?: 0L }
 
     // 2) Nome livre de colisão com ".zip".
-    val existing = loadChildren(context, treeUri, destParentDocumentId, showHidden = true)
-        .mapTo(HashSet()) { it.name }
+    val existing = StorageAccess.loadChildren(
+        context, treeUri, destParentDocumentId, showHidden = true,
+    ).mapTo(HashSet()) { it.name }
     val zipName = uniqueName(existing, if (baseName.endsWith(".zip")) baseName else "$baseName.zip")
 
     // 3) Cria o arquivo e grava.
