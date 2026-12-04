@@ -67,6 +67,7 @@ data class ConflictState(
     val items: List<StorageEntry>,
     val dest: TreeEntry,
     val conflictingNames: List<String>,
+    val sourceTree: Uri,
 )
 
 enum class ConflictPolicy { REPLACE, KEEP_BOTH, CANCEL }
@@ -563,7 +564,14 @@ class StorageStateViewModel(application: Application) : AndroidViewModel(applica
         val existingNames = dest.entries.mapTo(HashSet()) { it.name }
         val conflicts = clipboard.items.filter { it.name in existingNames }.map { it.name }
         if (conflicts.isEmpty()) {
-            executePaste(clipboard, dest.nav, keepBothNames = null)
+            executePaste(
+                kind = clipboard.kind,
+                items = clipboard.items,
+                sourceTree = clipboard.sourceTree,
+                dest = dest.nav,
+                existingNames = existingNames,
+                keepBothNames = null,
+            )
         } else {
             _state.update {
                 it.copy(
@@ -572,6 +580,7 @@ class StorageStateViewModel(application: Application) : AndroidViewModel(applica
                         items = clipboard.items,
                         dest = dest.nav,
                         conflictingNames = conflicts,
+                        sourceTree = clipboard.sourceTree,
                     ),
                 )
             }
@@ -585,9 +594,13 @@ class StorageStateViewModel(application: Application) : AndroidViewModel(applica
             ConflictPolicy.CANCEL -> Unit // mantém a área de transferência para tentar em outra pasta
             ConflictPolicy.REPLACE -> {
                 val dest = currentDir() ?: return
+                val existing = dest.entries.mapTo(HashSet()) { it.name }
                 executePaste(
-                    conflict.copy(items = conflict.items),
-                    dest.nav,
+                    kind = conflict.kind,
+                    items = conflict.items,
+                    sourceTree = conflict.sourceTree,
+                    dest = dest.nav,
+                    existingNames = existing,
                     keepBothNames = null,
                     replaceExisting = true,
                 )
@@ -603,22 +616,29 @@ class StorageStateViewModel(application: Application) : AndroidViewModel(applica
                         renaming[item.uri] = renamed
                     }
                 }
-                executePaste(conflict, dest.nav, keepBothNames = renaming)
+                executePaste(
+                    kind = conflict.kind,
+                    items = conflict.items,
+                    sourceTree = conflict.sourceTree,
+                    dest = dest.nav,
+                    existingNames = existing,
+                    keepBothNames = renaming,
+                )
             }
         }
     }
 
     private fun executePaste(
-        clipboard: ClipboardState,
+        kind: ClipboardKind,
+        items: List<StorageEntry>,
+        sourceTree: Uri,
         dest: TreeEntry,
+        existingNames: Set<String>,
         keepBothNames: Map<Uri, String>?,
         replaceExisting: Boolean = false,
     ) {
-        val kind = clipboard.kind
-        val items = clipboard.items
-        val sourceTree = clipboard.sourceTree
         runOp(if (kind == ClipboardKind.COPY) "Copiando" else "Movendo") { setProgress ->
-            val destNames = HashSet<String>()
+            val destNames = HashSet<String>(existingNames)
             var processed = 0
             for (item in items) {
                 ensureActive()
@@ -637,7 +657,7 @@ class StorageStateViewModel(application: Application) : AndroidViewModel(applica
                     targetName = null
                 } else if (collision && targetName == null) {
                     // Sem política explícita e já sem conflito no estado atual: usa "manter ambos".
-                    targetName = uniqueName(destNames + dest.entries.map { it.name }, source.name)
+                    targetName = uniqueName(destNames, source.name)
                 }
                 val finalName = targetName ?: source.name
                 destNames.add(finalName)
